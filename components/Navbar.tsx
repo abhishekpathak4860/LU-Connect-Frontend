@@ -1,4 +1,7 @@
 
+
+
+
 "use client";
 
 import Link from "next/link";
@@ -10,11 +13,12 @@ import { useAuth, UserButton } from "@clerk/nextjs";
 import axios from "@/lib/axios";
 
 type AuthStatus = "loading" | "tpc" | "student" | "guest";
+type TpcStatus = "loading" | "authenticated" | "unauthenticated";
 
 const publicLinks = [
   { name: "Home", href: "/" },
   { name: "Jobs", href: "/jobs" },
-   { name: "Internships", href: "internships" },
+  { name: "Internships", href: "/internships" },
   { name: "Resume Analyzer", href: "/resume-analyzer" },
   { name: "HR Prep", href: "/hr-prep" },
 ];
@@ -26,44 +30,49 @@ export default function Navbar() {
 
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
+  const [tpcStatus, setTpcStatus] = useState<TpcStatus>("loading");
   const [authStatus, setAuthStatus] = useState<AuthStatus>("loading");
 
-  // Check TPC and student authentication
+  // Check TPC authentication immediately, independently of Clerk.
   useEffect(() => {
-    if (!isLoaded) return;
-
     let active = true;
 
-    const checkAuthentication = async () => {
-      // First check TPC authentication.
+    const checkTpcAuthentication = async () => {
       try {
         await axios.get("/auth/me", {
           withCredentials: true,
         });
 
         if (active) {
-          setAuthStatus("tpc");
+          setTpcStatus("authenticated");
         }
-
-        return;
       } catch {
-        // No valid TPC session; check Clerk below.
+        if (active) {
+          setTpcStatus("unauthenticated");
+        }
       }
-
-      if (!active) return;
-
-      // Then check student authentication.
-      setAuthStatus(isSignedIn ? "student" : "guest");
     };
 
-    checkAuthentication();
+    checkTpcAuthentication();
 
     return () => {
       active = false;
     };
-  }, [isLoaded, isSignedIn]);
+  }, []);
 
-  // Give TPC authentication priority if both sessions exist.
+  // Resolve the final authentication status.
+  // TPC has priority over student authentication.
+  useEffect(() => {
+    if (tpcStatus === "loading" || !isLoaded) return;
+
+    if (tpcStatus === "authenticated") {
+      setAuthStatus("tpc");
+    } else {
+      setAuthStatus(isSignedIn ? "student" : "guest");
+    }
+  }, [tpcStatus, isLoaded, isSignedIn]);
+
   const isAuthenticated =
     authStatus === "tpc" || authStatus === "student";
 
@@ -88,6 +97,7 @@ export default function Navbar() {
     } catch (error) {
       console.error("TPC logout failed:", error);
     } finally {
+      setTpcStatus("unauthenticated");
       setAuthStatus("guest");
       router.replace("/");
     }
@@ -109,7 +119,7 @@ export default function Navbar() {
     <motion.nav
       initial={{ y: -100 }}
       animate={{ y: 0 }}
-      className="fixed top-0 z-50 w-full transition-all duration-300 border-b border-black/5 bg-[#F9F9F7]"
+      className="fixed top-0 z-50 w-full border-b border-black/5 bg-[#F9F9F7] transition-all duration-300"
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-6">
         <div className="flex h-16 items-center justify-between">
@@ -117,24 +127,26 @@ export default function Navbar() {
           {/* Logo */}
           <Link
             href="/"
-            className="text-2xl font-bold tracking-tight transition-colors text-[#1A1A1A]"
+            className="text-2xl font-bold tracking-tight text-[#1A1A1A] transition-colors"
           >
             LU<span className="text-[#2563EB]">.</span>CONNECT
           </Link>
 
           {/* Desktop navigation */}
           <div className="hidden items-center gap-7 md:flex">
-            {authStatus !== "loading" &&
-              publicLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={linkClass(link.href)}
-                >
-                  {link.name}
-                </Link>
-              ))}
 
+            {/* Public links render immediately */}
+            {publicLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={linkClass(link.href)}
+              >
+                {link.name}
+              </Link>
+            ))}
+
+            {/* Authenticated dashboard */}
             {isAuthenticated && (
               <Link
                 href={dashboardHref}
@@ -144,11 +156,11 @@ export default function Navbar() {
               </Link>
             )}
 
+            {/* Guest account menu */}
             {authStatus === "guest" && (
               <div className="group relative">
                 <button className="flex items-center gap-2 text-sm font-medium text-neutral-600 hover:text-blue-600">
                   <Menu size={19} />
-                  {/* Account */}
                 </button>
 
                 <div className="invisible absolute right-0 top-full z-50 w-48 border border-black/10 bg-[#F9F9F7] py-2 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100">
@@ -174,6 +186,7 @@ export default function Navbar() {
               </div>
             )}
 
+            {/* TPC account */}
             {authStatus === "tpc" && (
               <button
                 onClick={handleTpcLogout}
@@ -183,6 +196,7 @@ export default function Navbar() {
               </button>
             )}
 
+            {/* Student account */}
             {authStatus === "student" && <UserButton />}
           </div>
 
@@ -204,23 +218,18 @@ export default function Navbar() {
 
       {/* Mobile navigation */}
       {isOpen && (
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          className="border-b border-black/10 bg-[#F9F9F7] md:hidden"
-        >
+        <div className="border-b border-black/10 bg-[#F9F9F7] md:hidden">
           <div className="space-y-1 px-5 py-4">
 
-            {authStatus !== "loading" &&
-              publicLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="block px-3 py-3 text-sm font-medium text-neutral-600 hover:text-blue-600"
-                >
-                  {link.name}
-                </Link>
-              ))}
+            {publicLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="block px-3 py-3 text-sm font-medium text-neutral-600 hover:text-blue-600"
+              >
+                {link.name}
+              </Link>
+            ))}
 
             {isAuthenticated && (
               <Link
@@ -267,7 +276,7 @@ export default function Navbar() {
               </button>
             )}
           </div>
-        </motion.div>
+        </div>
       )}
     </motion.nav>
   );

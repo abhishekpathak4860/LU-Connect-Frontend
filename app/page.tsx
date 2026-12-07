@@ -121,11 +121,11 @@ export default function Home() {
                 present their talent directly to industry leaders.
               </p>
               <div className="relative aspect-video overflow-hidden bg-zinc-200">
-                <img 
+                {/* <img 
                   src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80" 
                   alt="Architecture" 
                   className="w-full h-full object-cover grayscale"
-                />
+                /> */}
               </div>
             </div>
           </div>

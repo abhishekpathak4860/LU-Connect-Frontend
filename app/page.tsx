@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@clerk/nextjs';
 import { useState } from 'react';
+import Image from 'next/image';
 
 const modules = [
   {
@@ -120,16 +121,26 @@ export default function Home() {
                 We provide every student with the technical edge required to bypass ATS filters and 
                 present their talent directly to industry leaders.
               </p>
-              <div className="relative aspect-video overflow-hidden bg-zinc-200">
+              {/* <div className="relative aspect-video overflow-hidden bg-zinc-200">
                 <img 
                   src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80" 
                   alt="Architecture" 
                   className="w-full h-full object-cover grayscale"
                 />
-              </div>
+              </div> */}
+              <div className="relative aspect-video overflow-hidden bg-zinc-200">
+<Image
+  src="https://images.unsplash.com/photo-1522071820081-009f0129c71c"
+  alt="Architecture"
+  fill
+  sizes="(max-width: 768px) 100vw, 678px"
+  className="object-cover grayscale"
+  quality={60}
+/>
             </div>
           </div>
         </div>
+         </div>
       </section>
 
       {/* Need Section - Clean List */}
